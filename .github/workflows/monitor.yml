@@ -1,0 +1,17 @@
+name: Monitor Mejoras de Código
+
+on:
+  schedule:
+    # Esto ejecuta el robot todos los días a las 09:00 de la mañana (hora UTC)
+    - cron: '0 9 * * *'
+  workflow_dispatch: # Esto te permite ejecutarlo manualmente cuando quieras
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Buscar Repositorios Similares
+        # Usamos 'jq' (una herramienta de texto) para leer bonito los resultados
+        run: |
+          curl -s "https://api.github.com/search/repositories?q=metal-forecast+gold-silver-projection&sort=stars&order=desc" | \
+          jq '.items[] | {name: .name, url: .html_url, stars: .stargazers_count}'
