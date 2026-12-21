@@ -1,35 +1,76 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Oro y Plata - Proyección y Análisis</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 20px; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; }
-        .live-prices { display: flex; gap: 20px; }
-        .price-card { background: #1e1e1e; padding: 15px; border-radius: 8px; min-width: 150px; text-align: center; }
-        .price-card h3 { margin: 0 0 5px 0; font-size: 14px; color: #888; }
-        .price-card .value { font-size: 18px; font-weight: bold; }
-        .price-card .unit { font-size: 12px; color: #aaa; }
-        .controls { margin: 20px 0; display: flex; gap: 10px; }
-        button { background: #333; color: #fff; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
-        button.active { background: #d4af37; color: #000; }
-        .chart-container { background: #1e1e1e; padding: 20px; border-radius: 8px; height: 500px; position: relative; }
-        .warning-box { background: #2c2c2c; padding: 10px; border-radius: 5px; margin-bottom: 15px; border-left: 4px solid #d4af37; font-size: 14px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oro, plata y Bitcoin — Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #121212; color: #f0f0f0; margin: 0; padding: 24px; max-width: 1100px; margin-inline: auto; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  .sub { color: #aaa; margin: 0 0 20px; font-size: 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: #1e1e1e; border: 1px solid #333; border-radius: 14px; padding: 20px; }
+  .card h2 { margin: 0; font-size: 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+  .semaforo { font-size: 1.4rem; }
+  .price { font-size: 2.4rem; font-weight: 700; margin: 10px 0 2px; line-height: 1.1; }
+  .unit { color: #aaa; font-size: .95rem; }
+  .change { font-size: 1.15rem; font-weight: 600; margin-top: 10px; }
+  .up { color: #4caf7d; } .down { color: #e05d5d; } .flat { color: #bbb; }
+  .extra { color: #bbb; font-size: 1rem; margin-top: 6px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 24px 0 12px; }
+  button { background: #2c2c2c; color: #fff; border: 1px solid #444; padding: 10px 18px; border-radius: 999px; cursor: pointer; font-size: 1rem; }
+  button.active { background: #d4af37; color: #000; border-color: #d4af37; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .chart-box { background: #1e1e1e; border: 1px solid #333; border-radius: 14px; padding: 18px; height: 380px; }
+  .note { color: #999; font-size: .92rem; line-height: 1.5; margin-top: 16px; }
+  #status { color: #bbb; font-size: .95rem; }
+</style>
 </head>
 <body>
-    <div class="header">
-        <h2>Metal Proyección (Oro/Plata)</h2>
-        <div class="live-prices">
-            <div class="price-card" id="gold-price">
-                <h3>Oro (XAU/USD)</h3>
-                <div class="value" id="gold-usd">...</div>
-                <div class="unit">Por Onza (USD)</div>
-            </div>
-            <div class="price-card" id="silver-price">
-                <h3>Plata (XAG/USD)</h3>
-                <div class="value" id="silver-usd">...</div>
-                <div class="unit">Por Onza (USD)</div>
+<h1>Oro, plata y Bitcoin</h1>
+<p class="sub">Precios en euros, sin ruido. <span id="status">Cargando…</span></p>
+
+<div class="grid">
+  <section class="card" aria-label="Oro">
+    <h2>Oro <span class="semaforo" id="sem-XAU" title="Semáforo anti-ruido">⚪</span></h2>
+    <div class="price" id="price-XAU">—</div>
+    <div class="unit">por onza troy · <span id="gram-XAU"></span></div>
+    <div class="change flat" id="change-XAU">—</div>
+  </section>
+  <section class="card" aria-label="Plata">
+    <h2>Plata <span class="semaforo" id="sem-XAG" title="Semáforo anti-ruido">⚪</span></h2>
+    <div class="price" id="price-XAG">—</div>
+    <div class="unit">por onza troy · <span id="gram-XAG"></span></div>
+    <div class="change flat" id="change-XAG">—</div>
+  </section>
+  <section class="card" aria-label="Bitcoin">
+    <h2>Bitcoin <span class="semaforo" id="sem-BTC" title="Semáforo anti-ruido">⚪</span></h2>
+    <div class="price" id="price-BTC">—</div>
+    <div class="unit">por BTC · <span id="usd-BTC"></span></div>
+    <div class="change flat" id="change-BTC">—</div>
+  </section>
+</div>
+
+<p class="extra" id="ratio"></p>
+
+<div class="toolbar" role="group" aria-label="Activo del gráfico">
+  <button data-asset="XAU" class="asset-btn active">Oro</button>
+  <button data-asset="XAG" class="asset-btn">Plata</button>
+  <button data-asset="BTC" class="asset-btn">Bitcoin</button>
+  <button id="refresh">Actualizar ahora</button>
+</div>
+<div class="chart-box"><canvas id="chart" aria-label="Gráfico de precios observados hoy"></canvas></div>
+
+<p class="note">
+  Fuente de precios: gold-api.com (spot, orientativo; el precio final de compra física incluye prima del distribuidor y, en la plata, posibles impuestos).
+  La variación y el semáforo se calculan desde el primer precio observado hoy en este navegador (🟢 tranquilo · 🟡 a vigilar: oro ±0,8&nbsp;%, plata ±1,5&nbsp;%, Bitcoin ±2,5&nbsp;% · 🔴 movimiento fuerte: el doble).
+  El gráfico muestra solo precios reales observados al abrir o actualizar esta página, guardados en tu navegador; no hay datos simulados.
+  Esto no es asesoramiento financiero.
+</p>
+
+<script src="app.js"></script>
+</body>
+</html>
